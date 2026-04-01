@@ -86,7 +86,9 @@ IF !ERRORLEVEL! NEQ 0 goto error
 :: 3. Build the client app
 echo Building the client app (this can take several minutes)
 pushd "%DEPLOYMENT_SOURCE%\Source\DIConnect\ClientApp"
+SET NODE_OPTIONS=--openssl-legacy-provider
 call :ExecuteCmd npm run build
+SET NODE_OPTIONS=
 popd
 IF !ERRORLEVEL! NEQ 0 goto error
 

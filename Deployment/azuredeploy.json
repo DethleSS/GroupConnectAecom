@@ -153,30 +153,6 @@
         "description": "Location for all resources."
       }
     },
-    "qnaMakerSku": {
-      "type": "string",
-      "allowedValues": [
-        "F0 (3 managed documents per month, 3 transactions per second, 100 transactions per minute, 50K transactions per month)",
-        "S0 ($10 per month for unlimited documents, 3 transactions per second, 100 transactions per minute)"
-      ],
-      "defaultValue": "S0 ($10 per month for unlimited documents, 3 transactions per second, 100 transactions per minute)",
-      "metadata": {
-        "description": "The pricing tier for the QnAMaker service."
-      }
-    },
-    "searchServiceSku": {
-      "type": "string",
-      "allowedValues": [
-        "F (3 indexes)",
-        "B (15 indexes)",
-        "S (50 indexes)",
-        "S2 (200 indexes)"
-      ],
-      "defaultValue": "B (15 indexes)",
-      "metadata": {
-        "description": "The pricing tier for the Azure Search service."
-      }
-    },
     "gitRepoUrl": {
       "type": "string",
       "metadata": {
@@ -212,19 +188,9 @@
     "serviceBusPairUpQueueName": "user-pairup-data",
     "keyVaultName": "[concat(variables('botAppName'), 'vault')]",
     "keyVaultUrl": "[concat('https://',variables('keyVaultName'), '.vault.azure.net')]",
-    "qnaMakerAccountName": "[parameters('baseResourceName')]",
-    "qnaMakerLocation": "westus",
-    "qnaMakerAppServiceName": "[concat(parameters('baseResourceName'), '-qnamaker')]",
-    "qnaMakerAppInsightsName": "[concat(parameters('baseResourceName'), '-qnamaker')]",
-    "qnaMakerSkuValue": "[substring(parameters('qnaMakerSku'), 0, 2)]",
-    "azureSearchName": "[concat(uniquestring(concat(resourceGroup().id, parameters('baseResourceName'))), '-search')]",
-    "azureSearchSkus": {
-      "F ": "free",
-      "B ": "basic",
-      "S ": "standard",
-      "S2": "standard2"
-    },
-    "azureSearchSkuValue": "[variables('azureSearchSkus')[toUpper(substring(parameters('searchServiceSku'), 0, 2))]]",
+    "languageServiceName": "[concat(parameters('baseResourceName'), '-lang')]",
+    "languageServiceEndpoint": "[concat('https://', variables('languageServiceName'), '.cognitiveservices.azure.com')]",
+    "azureSearchName": "[concat(parameters('baseResourceName'), '-search')]",
     "defaultSASKeyName": "RootManageSharedAccessKey",
     "authRuleResourceId": "[resourceId('Microsoft.ServiceBus/namespaces/authorizationRules', variables('serviceBusNamespaceName'), variables('defaultSASKeyName'))]",
     "sharedSkus": [
@@ -269,6 +235,41 @@
         "size": "[concat(variables('skuFamily'), parameters('hostingPlanSize'))]",
         "family": "[variables('skuFamily')]",
         "capacity": 0
+      }
+    },
+    {
+      "type": "Microsoft.Search/searchServices",
+      "apiVersion": "2023-11-01",
+      "name": "[variables('azureSearchName')]",
+      "location": "[parameters('location')]",
+      "sku": {
+        "name": "basic"
+      },
+      "properties": {
+        "replicaCount": 1,
+        "partitionCount": 1,
+        "hostingMode": "default"
+      }
+    },
+    {
+      "type": "Microsoft.CognitiveServices/accounts",
+      "kind": "TextAnalytics",
+      "name": "[variables('languageServiceName')]",
+      "apiVersion": "2023-05-01",
+      "location": "[parameters('location')]",
+      "dependsOn": [
+        "[resourceId('Microsoft.Search/searchServices', variables('azureSearchName'))]"
+      ],
+      "sku": {
+        "name": "S"
+      },
+      "properties": {
+        "customSubDomainName": "[variables('languageServiceName')]",
+        "publicNetworkAccess": "Enabled",
+        "apiProperties": {
+          "qnaAzureSearchEndpointId": "[resourceId('Microsoft.Search/searchServices', variables('azureSearchName'))]",
+          "qnaAzureSearchEndpointKey": "[listAdminKeys(resourceId('Microsoft.Search/searchServices', variables('azureSearchName')), '2023-11-01').primaryKey]"
+        }
       }
     },
     {
@@ -332,7 +333,7 @@
             },
             {
               "name": "AzureAd:ApplicationIdURI",
-              "value": "[concat('api://', variables('botAppDomain'))]"
+              "value": "[concat('api://', variables('botAppDomain'), '/', parameters('authorClientId'))]"
             },
             {
               "name": "UserAppId",
@@ -384,7 +385,7 @@
             },
             {
               "name": "QnAMakerHostUrl",
-              "value": "[concat('https://', reference(resourceId('Microsoft.Web/sites', variables('qnaMakerAppServiceName'))).hostNames[0])]"
+              "value": "[variables('languageServiceEndpoint')]"
             },
             {
               "name": "ScoreThreshold",
@@ -396,7 +397,7 @@
             },
             {
               "name": "QnAMakerApiEndpointUrl",
-              "value": "https://westus.api.cognitive.microsoft.com"
+              "value": "[variables('languageServiceEndpoint')]"
             },
             {
               "name": "UseKeyVault",
@@ -412,7 +413,7 @@
             },
             {
               "name": "WEBSITE_NODE_DEFAULT_VERSION",
-              "value": "12.18.0"
+              "value": "~18"
             }
           ],
           "cors": {
@@ -428,8 +429,7 @@
         "[resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName'))]",
         "[resourceId('Microsoft.Insights/components', variables('appInsightsName'))]",
         "[resourceId('Microsoft.ServiceBus/namespaces', variables('serviceBusNamespaceName'))]",
-        "[resourceId('Microsoft.Web/sites', variables('qnaMakerAppServiceName'))]",
-        "[resourceId('Microsoft.CognitiveServices/accounts/', variables('qnaMakerAccountName'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('languageServiceName'))]",
         "[resourceId('Microsoft.Web/sites', variables('prepFunctionAppName'))]",
         "[resourceId('Microsoft.Web/sites', variables('sendFunctionAppName'))]",
         "[resourceId('Microsoft.Web/sites', variables('dataFunctionAppName'))]"
@@ -452,26 +452,6 @@
       ]
     },
     {
-      "type": "Microsoft.CognitiveServices/accounts",
-      "kind": "QnAMaker",
-      "name": "[variables('qnaMakerAccountName')]",
-      "apiVersion": "2017-04-18",
-      "location": "[variables('qnaMakerLocation')]",
-      "sku": {
-        "name": "[variables('qnaMakerSkuValue')]"
-      },
-      "properties": {
-        "apiProperties": {
-          "qnaRuntimeEndpoint": "[concat('https://', reference(resourceId('Microsoft.Web/sites', variables('qnaMakerAppServiceName'))).hostNames[0])]"
-        }
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Web/Sites', variables('qnaMakerAppServiceName'))]",
-        "[resourceId('Microsoft.Search/searchServices/', variables('azureSearchName'))]",
-        "[resourceId('microsoft.insights/components/', variables('qnaMakerAppInsightsName'))]"
-      ]
-    },
-    {
       "apiVersion": "2015-05-01",
       "name": "[variables('appInsightsName')]",
       "type": "Microsoft.Insights/components",
@@ -485,19 +465,21 @@
       }
     },
     {
-      "apiVersion": "2018-07-12",
+      "apiVersion": "2021-03-01",
       "name": "[variables('botName')]",
       "type": "Microsoft.BotService/botServices",
       "location": "global",
       "sku": {
         "name": "F0"
       },
-      "kind": "sdk",
+      "kind": "azurebot",
       "properties": {
         "displayName": "[parameters('appDisplayName')]",
         "description": "[parameters('appDescription')]",
         "iconUrl": "[parameters('appIconUrl')]",
         "msaAppId": "[parameters('userClientId')]",
+        "msaAppType": "SingleTenant",
+        "msaAppTenantId": "[parameters('tenantId')]",
         "endpoint": "[concat(variables('botAppUrl'), '/api/messages/user')]",
         "developerAppInsightKey": "[reference(resourceId('Microsoft.Insights/components', variables('appInsightsName')), '2015-05-01').InstrumentationKey]"
       },
@@ -505,7 +487,7 @@
         {
           "name": "[concat(variables('botName'), '/MsTeamsChannel')]",
           "type": "Microsoft.BotService/botServices/channels",
-          "apiVersion": "2018-07-12",
+          "apiVersion": "2021-03-01",
           "location": "global",
           "sku": {
             "name": "F0"
@@ -524,19 +506,21 @@
       ]
     },
     {
-      "apiVersion": "2018-07-12",
+      "apiVersion": "2021-03-01",
       "name": "[variables('authorBotName')]",
       "type": "Microsoft.BotService/botServices",
       "location": "global",
       "sku": {
         "name": "F0"
       },
-      "kind": "sdk",
+      "kind": "azurebot",
       "properties": {
         "displayName": "[concat(parameters('appDisplayName'),'-author')]",
         "description": "[parameters('appDescription')]",
         "iconUrl": "[parameters('appIconUrl')]",
         "msaAppId": "[parameters('authorClientId')]",
+        "msaAppType": "SingleTenant",
+        "msaAppTenantId": "[parameters('tenantId')]",
         "endpoint": "[concat(variables('botAppUrl'), '/api/messages/author')]",
         "developerAppInsightKey": "[reference(resourceId('Microsoft.Insights/components', variables('appInsightsName')), '2015-05-01').InstrumentationKey]"
       },
@@ -544,7 +528,7 @@
         {
           "name": "[concat(variables('authorBotName'), '/MsTeamsChannel')]",
           "type": "Microsoft.BotService/botServices/channels",
-          "apiVersion": "2018-07-12",
+          "apiVersion": "2021-03-01",
           "location": "global",
           "sku": {
             "name": "F0"
@@ -732,7 +716,7 @@
             },
             {
               "name": "FUNCTIONS_EXTENSION_VERSION",
-              "value": "~3"
+              "value": "~4"
             },
             {
               "name": "FUNCTIONS_WORKER_RUNTIME",
@@ -843,7 +827,7 @@
             },
             {
               "name": "FUNCTIONS_EXTENSION_VERSION",
-              "value": "~3"
+              "value": "~4"
             },
             {
               "name": "FUNCTIONS_WORKER_RUNTIME",
@@ -946,7 +930,7 @@
             },
             {
               "name": "FUNCTIONS_EXTENSION_VERSION",
-              "value": "~3"
+              "value": "~4"
             },
             {
               "name": "FUNCTIONS_WORKER_RUNTIME",
@@ -1022,87 +1006,6 @@
       ]
     },
     {
-      "name": "[variables('azureSearchName')]",
-      "type": "Microsoft.Search/searchServices",
-      "apiVersion": "2015-08-19",
-      "location": "[parameters('location')]",
-      "tags": {
-        "isqnamaker": "true"
-      },
-      "properties": {
-        "replicaCount": 1,
-        "partitionCount": 1,
-        "hostingMode": "default"
-      },
-      "sku": {
-        "name": "[toLower(variables('azureSearchSkuValue'))]"
-      }
-    },
-    {
-      "type": "Microsoft.Web/sites",
-      "apiVersion": "2016-08-01",
-      "name": "[variables('qnaMakerAppServiceName')]",
-      "location": "[parameters('location')]",
-      "properties": {
-        "enabled": true,
-        "siteConfig": {
-          "cors": {
-            "allowedOrigins": [
-              "*"
-            ]
-          }
-        },
-        "name": "[variables('qnaMakerAppServiceName')]",
-        "serverFarmId": "[concat('/subscriptions/', subscription().subscriptionId,'/resourcegroups/', resourceGroup().name, '/providers/Microsoft.Web/serverfarms/', variables('hostingPlanName'))]",
-        "hostingEnvironment": ""
-      },
-      "tags": {
-        "isqnamaker": "true",
-        "[concat('hidden-related:', '/subscriptions/', subscription().subscriptionId,'/resourcegroups/', resourceGroup().name, '/providers/Microsoft.Web/serverfarms/', variables('hostingPlanName'))]": "empty"
-      },
-      "dependsOn": [
-        "[concat('Microsoft.Web/serverfarms/', variables('hostingPlanName'))]"
-      ],
-      "resources": [
-        {
-          "name": "[variables('qnaMakerAppInsightsName')]",
-          "type": "microsoft.insights/components",
-          "kind": "web",
-          "apiVersion": "2015-05-01",
-          "location": "[parameters('location')]",
-          "tags": {
-            "[concat('hidden-link:', resourceId('Microsoft.Web/sites/', variables('qnaMakerAppServiceName')))]": "Resource"
-          },
-          "dependsOn": [
-            "[resourceId('Microsoft.Web/sites/', variables('qnaMakerAppServiceName'))]"
-          ],
-          "properties": {
-            "ApplicationId": "[variables('qnaMakerAppServiceName')]"
-          }
-        },
-        {
-          "apiVersion": "2015-08-01",
-          "name": "appsettings",
-          "type": "config",
-          "dependsOn": [
-            "[resourceId('Microsoft.Web/Sites', variables('qnaMakerAppServiceName'))]",
-            "[resourceId('Microsoft.Search/searchServices/', variables('azureSearchName'))]"
-          ],
-          "properties": {
-            "AzureSearchName": "[variables('azureSearchName')]",
-            "AzureSearchAdminKey": "[listAdminKeys(resourceId('Microsoft.Search/searchServices/', variables('azureSearchName')), '2015-08-19').primaryKey]",
-            "UserAppInsightsKey": "[reference(resourceId('Microsoft.Insights/components/', variables('qnaMakerAppInsightsName')), '2015-05-01').InstrumentationKey]",
-            "UserAppInsightsName": "[variables('qnaMakerAppInsightsName')]",
-            "UserAppInsightsAppId": "[reference(resourceId('Microsoft.Insights/components/', variables('qnaMakerAppInsightsName')), '2015-05-01').AppId]",
-            "PrimaryEndpointKey": "[concat(variables('qnaMakerAppServiceName'), '-PrimaryEndpointKey')]",
-            "SecondaryEndpointKey": "[concat(variables('qnaMakerAppServiceName'), '-SecondaryEndpointKey')]",
-            "DefaultAnswer": "No good match found in KB.",
-            "QNAMAKER_EXTENSION_VERSION": "latest"
-          }
-        }
-      ]
-    },
-    {
       "type": "Microsoft.KeyVault/vaults",
       "name": "[variables('keyVaultName')]",
       "apiVersion": "2018-02-14",
@@ -1111,8 +1014,7 @@
         "[resourceId('Microsoft.Web/sites', variables('botAppName'))]",
         "[resourceId('Microsoft.Storage/storageAccounts', variables('storageAccountName'))]",
         "[resourceId('Microsoft.ServiceBus/namespaces', variables('serviceBusNamespaceName'))]",
-        "[resourceId('Microsoft.Web/sites', variables('qnaMakerAppServiceName'))]",
-        "[resourceId('Microsoft.CognitiveServices/accounts/', variables('qnaMakerAccountName'))]"
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('languageServiceName'))]"
       ],
       "tags": {
         "displayName": "KeyVault"
@@ -1196,10 +1098,11 @@
       "name": "[concat(variables('keyVaultName'), '/','QnAMakerSubscriptionKey')]",
       "location": "[parameters('location')]",
       "dependsOn": [
-        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]"
+        "[resourceId('Microsoft.KeyVault/vaults', variables('keyVaultName'))]",
+        "[resourceId('Microsoft.CognitiveServices/accounts', variables('languageServiceName'))]"
       ],
       "properties": {
-        "value": "[listKeys(resourceId('Microsoft.CognitiveServices/accounts/', variables('qnaMakerAccountName')), '2017-04-18').key1]"
+        "value": "[listKeys(resourceId('Microsoft.CognitiveServices/accounts', variables('languageServiceName')), '2023-05-01').key1]"
       }
     }
   ],
@@ -1214,7 +1117,11 @@
     },
     "appDomain": {
       "type": "string",
-      "value": "[concat('Please create a custom domain name for ', variables('botAppDomain'), ' and use that in the manifest')]"
+      "value": "[variables('botAppDomain')]"
+    },
+    "languageServiceEndpoint": {
+      "type": "string",
+      "value": "[variables('languageServiceEndpoint')]"
     }
   }
 }

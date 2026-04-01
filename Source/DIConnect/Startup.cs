@@ -16,8 +16,6 @@ namespace Microsoft.Teams.Apps.DIConnect
     using Microsoft.AspNetCore.Diagnostics;
     using Microsoft.AspNetCore.Hosting;
     using Microsoft.AspNetCore.Http;
-    using Microsoft.AspNetCore.Mvc;
-    using Microsoft.AspNetCore.SpaServices.ReactDevelopmentServer;
     using Microsoft.Azure.CognitiveServices.Knowledge.QnAMaker;
     using Microsoft.Bot.Builder.Integration.AspNet.Core;
     using Microsoft.Bot.Connector.Authentication;
@@ -250,11 +248,6 @@ namespace Microsoft.Teams.Apps.DIConnect
             // Add helper class.
             services.AddSingleton<UserTeamMappingsHelper>();
             services.AddSingleton<CardHelper>();
-
-            services.Configure<MvcOptions>(options =>
-            {
-                options.EnableEndpointRouting = false;
-            });
         }
 
         /// <summary>
@@ -270,7 +263,6 @@ namespace Microsoft.Teams.Apps.DIConnect
             app.UseSpaStaticFiles();
             app.UseRouting();
             app.UseAuthentication();
-            app.UseMvc();
             app.UseAuthorization();
             app.UseRequestLocalization();
 
@@ -284,11 +276,6 @@ namespace Microsoft.Teams.Apps.DIConnect
             app.UseSpa(spa =>
             {
                 spa.Options.SourcePath = "ClientApp";
-
-                if (env.IsDevelopment())
-                {
-                    spa.UseReactDevelopmentServer(npmScript: "start");
-                }
             });
         }
 

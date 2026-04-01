@@ -5,10 +5,10 @@
   "id": "fe0dfdaa-f1f7-4d85-9fd1-35b4edf4ffd1",
   "packageName": "com.microsoft.teams.groupconnect",
   "developer": {
-    "name": "<<companyName>>",
-    "websiteUrl": "<<websiteUrl>>",
-    "privacyUrl": "<<privacyUrl>>",
-    "termsOfUseUrl": "<<termsOfUseUrl>>"
+    "name": "AECOM",
+    "websiteUrl": "https://www.aecom.com",
+    "privacyUrl": "https://www.aecom.com/privacy",
+    "termsOfUseUrl": "https://www.aecom.com/terms"
   },
   "localizationInfo": {
     "defaultLanguageTag": "en"
@@ -28,7 +28,7 @@
   "accentColor": "#737373",
   "bots": [
     {
-      "botId": "<<botId>>",
+      "botId": "ac8e1a50-a864-4b37-8ebd-03d735b5345f",
       "scopes": [
         "personal",
         "team"
@@ -39,7 +39,7 @@
   ],
   "configurableTabs": [
     {
-      "configurationUrl": "https://<<appDomain>>/ergChannelConfigTab",
+      "configurationUrl": "https://aecomgroupconnect.azurewebsites.net/ergChannelConfigTab",
       "canUpdateConfiguration": true,
       "scopes": [
         "team"
@@ -50,8 +50,8 @@
     {
       "entityId": "Discover",
       "name": "Discover groups",
-      "contentUrl": "https://<<appDomain>>/discover",
-      "websiteUrl": "https://<<appDomain>>/discover",
+      "contentUrl": "https://aecomgroupconnect.azurewebsites.net/discover",
+      "websiteUrl": "https://aecomgroupconnect.azurewebsites.net/discover",
       "scopes": [
         "personal"
       ]
@@ -59,8 +59,8 @@
     {
       "entityId": "Allresources",
       "name": "All resources",
-      "contentUrl": "https://<<appDomain>>/allResources",
-      "websiteUrl": "https://<<appDomain>>/allResources",
+      "contentUrl": "https://aecomgroupconnect.azurewebsites.net/allResources",
+      "websiteUrl": "https://aecomgroupconnect.azurewebsites.net/allResources",
       "scopes": [
         "personal"
       ]
@@ -71,10 +71,10 @@
     "messageTeamMembers"
   ],
   "validDomains": [
-    "<<appDomain>>"
+    "aecomgroupconnect.azurewebsites.net"
   ],
   "webApplicationInfo": {
-    "id": "<<botId>>",
-    "resource": "api://<<appDomain>>"
+    "id": "b27bdd21-4aab-445c-8b12-91e172dc86a5",
+    "resource": "api://aecomgroupconnect.azurewebsites.net/b27bdd21-4aab-445c-8b12-91e172dc86a5"
   }
 }

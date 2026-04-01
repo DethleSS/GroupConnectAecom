@@ -5,10 +5,10 @@
   "id": "0c7397fc-9062-4eed-a16b-d8da7c330b8a",
   "packageName": "com.microsoft.teams.groupconnect.comms",
   "developer": {
-    "name": "<<companyName>>",
-    "websiteUrl": "<<websiteUrl>>",
-    "privacyUrl": "<<privacyUrl>>",
-    "termsOfUseUrl": "<<termsOfUseUrl>>"
+    "name": "AECOM",
+    "websiteUrl": "https://www.aecom.com",
+    "privacyUrl": "https://www.aecom.com/privacy",
+    "termsOfUseUrl": "https://www.aecom.com/terms"
   },
   "localizationInfo": {
     "defaultLanguageTag": "en"
@@ -28,7 +28,7 @@
   "accentColor": "#737373",
   "configurableTabs": [
     {
-      "configurationUrl": "https://<<appDomain>>/configtab",
+      "configurationUrl": "https://aecomgroupconnect.azurewebsites.net/configtab",
       "canUpdateConfiguration": true,
       "scopes": [
         "team"
@@ -37,7 +37,7 @@
   ],
   "bots": [
     {
-      "botId": "<<botId>>",
+      "botId": "b27bdd21-4aab-445c-8b12-91e172dc86a5",
       "scopes": [
         "personal",
         "team"
@@ -51,10 +51,10 @@
     "messageTeamMembers"
   ],
   "validDomains": [
-    "<<appDomain>>"
+    "aecomgroupconnect.azurewebsites.net"
   ],
   "webApplicationInfo": {
-    "id": "<<botId>>",
-    "resource": "api://<<appDomain>>"
+    "id": "b27bdd21-4aab-445c-8b12-91e172dc86a5",
+    "resource": "api://aecomgroupconnect.azurewebsites.net/b27bdd21-4aab-445c-8b12-91e172dc86a5"
   }
 }
